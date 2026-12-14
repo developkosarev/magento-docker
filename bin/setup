@@ -7,8 +7,8 @@ MEM=$(docker info | grep "Total Memory" | cut -d':' -f2 | xargs | sed s/GiB//)
 
 # shellcheck source=../env/db.env
 source env/db.env
-# shellcheck source=../env/elasticsearch.env
-source env/elasticsearch.env
+# shellcheck source=../env/opensearch.env
+source env/opensearch.env
 # shellcheck source=../env/magento.env
 source env/magento.env
 # shellcheck source=../env/rabbitmq.env
@@ -29,13 +29,13 @@ bin/clinotty composer config --no-plugins allow-plugins.magento/magento-composer
 bin/clinotty composer config --no-plugins allow-plugins.magento/inventory-composer-installer true
 bin/clinotty composer config --no-plugins allow-plugins.laminas/laminas-dependency-plugin true
 
-echo "Waiting for connection to Elasticsearch..."
-bin/clinotty timeout $ES_HEALTHCHECK_TIMEOUT bash -c "
-    until curl --silent --output /dev/null http://$ES_HOST:$ES_PORT/_cat/health?h=st; do
+echo "Waiting for connection to OpenSearch..."
+bin/clinotty timeout $OPENSEARCH_HEALTHCHECK_TIMEOUT bash -c "
+    until curl --silent --output /dev/null http://$OPENSEARCH_HOST:$OPENSEARCH_PORT/_cat/health?h=st; do
         printf '.'
         sleep 2
     done"
-[ $? != 0 ] && echo "Failed to connect to Elasticsearch" && exit
+[ $? != 0 ] && echo "Failed to connect to OpenSearch" && exit
 
 echo ""
 echo "Waiting for connection to RabbitMQ..."
@@ -77,9 +77,9 @@ bin/clinotty bin/magento setup:install \
   --session-save-redis-host=redis \
   --session-save-redis-log-level=4 \
   --session-save-redis-db=2 \
-  --search-engine=elasticsearch7 \
-  --elasticsearch-host=$ES_HOST \
-  --elasticsearch-port=$ES_PORT \
+  --search-engine=opensearch \
+  --opensearch-host=$OPENSEARCH_HOST \
+  --opensearch-port=$OPENSEARCH_PORT \
   --use-rewrites=1 \
   --no-interaction
 
@@ -89,7 +89,7 @@ bin/clinotty bin/magento setup:install \
 echo "Forcing deploy of static content to speed up initial requests..."
 bin/clinotty bin/magento setup:static-content:deploy -f
 
-echo "Re-indexing with Elasticsearch..."
+echo "Re-indexing with OpenSearch..."
 bin/clinotty bin/magento indexer:reindex
 
 echo "Setting basic URL and generating SSL certificate..."
