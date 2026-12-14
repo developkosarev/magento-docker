@@ -1,4 +1,4 @@
-FROM nginx:1.18-alpine
+FROM nginx:1.30-alpine
 LABEL org.opencontainers.image.authors="develop.kosarev@gmail.com"
 
 ARG APP_ID=1000
@@ -20,7 +20,7 @@ RUN mkdir /etc/nginx/certs \
 ARG TARGETARCH
 
 RUN cd /usr/local/bin/ \
-  && curl -L https://github.com/FiloSottile/mkcert/releases/download/v1.4.3/mkcert-v1.4.3-linux-$TARGETARCH -o mkcert \
+  && curl -L https://github.com/FiloSottile/mkcert/releases/download/v1.4.4/mkcert-v1.4.4-linux-$TARGETARCH -o mkcert \
   && chmod +x mkcert
 
 COPY ./conf/nginx.conf /etc/nginx/

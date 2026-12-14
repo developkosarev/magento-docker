@@ -1,7 +1,7 @@
 services:
   app:
     volumes: &appvolumes
-      - ./images/nginx/conf/nginx.magento.conf:/var/www/html/nginx.conf:cached
+      - ./images/nginx/1.30/conf/nginx.magento.conf:/var/www/html/nginx.conf:cached
       - ./src:/var/www/html:cached
 
   phpfpm:

@@ -9,7 +9,7 @@ services:
       - varnish
 
   varnish:
-    build: images/varnish
+    build: images/varnish/7.7
     ports:
       - "81:80"
       - "6082:6082"
@@ -19,8 +19,8 @@ services:
       - app	
 
   app:
-    #image: markoshust/magento-nginx:1.18-7
-    build: images/nginx
+    #image: markoshust/magento-nginx:1.30-0
+    build: images/nginx/1.30
     ports:
       - "80:8000"
       - "443:8443"
@@ -48,31 +48,39 @@ services:
     #extra_hosts: *appextrahosts
 
   db:
-    image: mariadb:10.4
+    image: mariadb:11.8
     command:
       --max_allowed_packet=64M
       --optimizer_use_condition_selectivity=1
       --optimizer_switch="rowid_filter=off"
+      --log_bin_trust_function_creators=1
     ports:
       - "3306:3306"
     env_file: env/db.env
+    environment:
+      ## Run mariadb-upgrade automatically when the data dir is from an older version
+      - "MARIADB_AUTO_UPGRADE=1"
+      ## env/db.env sets MYSQL_HOST=db for clients; tools inside this container must use the local socket
+      - "MYSQL_HOST=localhost"
     volumes:
-      - dbdata:/var/lib/mysql
+      ## dbdata is the old MariaDB 10.4 volume, kept as a fallback
+      - dbdata-mariadb11:/var/lib/mysql
 
   redis:
-    image: redis:6.2-alpine
+    image: valkey/valkey:9.1-alpine
     ports:
       - "6379:6379"        
 
-  elasticsearch:
-    build: images/elasticsearch
+  opensearch:
+    build: images/opensearch/3
     ports:
       - "9200:9200"
       - "9300:9300"
+    env_file: env/opensearch.env
     environment:
       - "discovery.type=single-node"
       ## Set custom heap size to avoid memory errors
-      - "ES_JAVA_OPTS=-Xms1g -Xmx1g"
+      - "OPENSEARCH_JAVA_OPTS=-Xms1g -Xmx1g"
       ## Avoid test failures due to small disks
       ## More info at https://github.com/markshust/docker-magento/issues/488
       - "cluster.routing.allocation.disk.threshold_enabled=false"
@@ -82,8 +90,10 @@ services:
       - "http.cors.allow-headers=X-Requested-With,X-Auth-Token,Content-Type,Content-Length,Authorization"
 
   rabbitmq:
-    #image: markoshust/magento-rabbitmq:3.9-0
-    build: images/rabbitmq
+    #image: markoshust/magento-rabbitmq:4.3-0
+    build: images/rabbitmq/4.3
+    ## Fixed hostname so the node name (rabbit@rabbitmq) and its data survive container recreation
+    hostname: rabbitmq
     ports:
       - "15672:15672"
       - "5672:5672"
@@ -109,6 +119,7 @@ services:
 volumes:
   appdata:
   dbdata:
+  dbdata-mariadb11:
   rabbitmqdata:
   sockdata:
   ssldata:
