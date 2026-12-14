@@ -39,8 +39,10 @@ services:
     #  - "${PLATFORM_DOMAIN}:${PROXY_HOST_IP}"   
 
   phpfpm:
-    #image: markoshust/magento-php:8.1-fpm-1
-    build: images/php/8.1
+    #image: markoshust/magento-php:8.4-fpm-4
+    build:
+      context: images/php/8.4
+      target: xdebug
     volumes: *appvolumes
     env_file: env/phpfpm.env
     #extra_hosts: *appextrahosts
